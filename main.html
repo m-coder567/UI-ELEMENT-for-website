@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Search || Generate</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      /* Deep navy background */
+      background: #071032;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: "Inter", sans-serif;
+    }
+
+    /* Search Bar Styles */
+    .input__container {
+      position: relative;
+      background: rgba(255, 255, 255, 0.664);
+      padding: 10px 15px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      border-radius: 22px;
+      max-width: 300px;
+      transition: transform 400ms, opacity 400ms;
+      transform-style: preserve-3d;
+      transform: rotateX(15deg) rotateY(-20deg);
+      perspective: 500px;
+      opacity: 1;
+      z-index: 30;
+    }
+
+    .input__container.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: rotateX(15deg) rotateY(-20deg) scale(0.8);
+    }
+
+    .shadow__input {
+      content: "";
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      left: 0;
+      bottom: 0;
+      z-index: -1;
+      filter: blur(30px);
+      border-radius: 20px;
+      background-color: #999cff;
+      background-image: radial-gradient(at 85% 51%, hsla(60,60%,61%,1) 0px, transparent 50%),
+        radial-gradient(at 74% 68%, hsla(235,69%,77%,1) 0px, transparent 50%),
+        radial-gradient(at 64% 79%, hsla(284,72%,73%,1) 0px, transparent 50%),
+        radial-gradient(at 75% 16%, hsla(283,60%,72%,1) 0px, transparent 50%),
+        radial-gradient(at 90% 65%, hsla(153,70%,64%,1) 0px, transparent 50%),
+        radial-gradient(at 91% 83%, hsla(283,74%,69%,1) 0px, transparent 50%),
+        radial-gradient(at 72% 91%, hsla(213,75%,75%,1) 0px, transparent 50%);
+    }
+
+    .input__button__shadow {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 400ms, background 400ms;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 12px;
+      padding: 5px;
+    }
+
+    .input__button__shadow:hover {
+      background: rgba(255, 255, 255, 0.411);
+    }
+
+    .input__search {
+      width: 100%;
+      border-radius: 20px;
+      outline: none;
+      border: none;
+      padding: 8px;
+      position: relative;
+    }
+
+    /* Loader Animation Styles */
+    .loader-wrapper {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 180px;
+      height: 180px;
+      font-size: 1.2em;
+      font-weight: 300;
+      color: white;
+      border-radius: 50%;
+      background-color: transparent;
+      user-select: none;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 400ms ease-in-out;
+      z-index: 40;
+    }
+
+    /* Background water canvas */
+    #bgWater {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      mix-blend-mode: screen;
+      opacity: 0.95;
+    }
+
+    .loader-wrapper.show {
+      opacity: 1;
+    }
+
+    .loader {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background-color: transparent;
+      animation: loader-rotate 2s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes loader-rotate {
+      0% {
+        transform: rotate(90deg);
+        box-shadow:
+          0 10px 20px 0 #fff inset,
+          0 20px 30px 0 #ad5fff inset,
+          0 60px 60px 0 #471eec inset;
+      }
+      50% {
+        transform: rotate(270deg);
+        box-shadow:
+          0 10px 20px 0 #fff inset,
+          0 20px 10px 0 #d60a47 inset,
+          0 40px 60px 0 #311e80 inset;
+      }
+      100% {
+        transform: rotate(450deg);
+        box-shadow:
+          0 10px 20px 0 #fff inset,
+          0 20px 30px 0 #ad5fff inset,
+          0 60px 60px 0 #471eec inset;
+      }
+    }
+
+    .loader-letter {
+      display: inline-block;
+      opacity: 0.4;
+      transform: translateY(0);
+      animation: loader-letter-anim 2s infinite;
+      z-index: 1;
+      border-radius: 50ch;
+      border: none;
+    }
+
+    .loader-letter:nth-child(1) {
+      animation-delay: 0s;
+    }
+    .loader-letter:nth-child(2) {
+      animation-delay: 0.1s;
+    }
+    .loader-letter:nth-child(3) {
+      animation-delay: 0.2s;
+    }
+    .loader-letter:nth-child(4) {
+      animation-delay: 0.3s;
+    }
+    .loader-letter:nth-child(5) {
+      animation-delay: 0.4s;
+    }
+    .loader-letter:nth-child(6) {
+      animation-delay: 0.5s;
+    }
+    .loader-letter:nth-child(7) {
+      animation-delay: 0.6s;
+    }
+    .loader-letter:nth-child(8) {
+      animation-delay: 0.7s;
+    }
+    .loader-letter:nth-child(9) {
+      animation-delay: 0.8s;
+    }
+    .loader-letter:nth-child(10) {
+      animation-delay: 0.9s;
+    }
+
+    @keyframes loader-letter-anim {
+      0%,
+      100% {
+        opacity: 0.4;
+        transform: translateY(0);
+      }
+      20% {
+        opacity: 1;
+        transform: scale(1.15);
+      }
+      40% {
+        opacity: 0.7;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Search Bar -->
+  <div class="input__container" id="searchContainer">
+    <div class="shadow__input"></div>
+    <button class="input__button__shadow" id="searchButton">
+      <svg fill="none" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" height="20px" width="20px">
+        <path d="M4 9a5 5 0 1110 0A5 5 0 014 9zm5-7a7 7 0 104.2 12.6.999.999 0 00.093.107l3 3a1 1 0 001.414-1.414l-3-3a.999.999 0 00-.107-.093A7 7 0 009 2z" fill-rule="evenodd" fill="#17202A"></path>
+      </svg>
+    </button>
+    <input type="text" name="text" class="input__search" id="searchInput" placeholder="What do you want to search?">
+  </div>
+
+  <!-- Autocomplete / suggestions -->
+  <div id="autocomplete" style="position:relative;max-width:640px;margin:10px auto 0;z-index:25;">
+    <div id="suggestions" style="display:none;position:absolute;left:0;right:0;background:rgba(10,12,30,0.95);border:1px solid rgba(106,93,245,0.12);border-radius:10px;padding:8px;z-index:50"></div>
+  </div>
+
+  <!-- Search Results (rendered when local matches exist) -->
+  <div class="search-results" id="searchResults" style="position:relative;z-index:25;max-width:960px;margin:18px auto 0;padding:0 20px;display:none"></div>
+
+  <!-- Modal for detailed view -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true" style="z-index:9999;">
+    <div class="modal" role="document">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div style="font-weight:700;color:#fff">Details</div>
+        <button class="close-btn" id="modalClose">Close</button>
+      </div>
+      <div class="modal-grid">
+        <div class="modal-image" id="modalImage">🖼️</div>
+        <div class="modal-content">
+          <h3 id="modalTitle">Title</h3>
+          <p id="modalDesc" style="color:rgba(255,255,255,0.85);margin-bottom:12px">Description</p>
+          <div id="modalMeta" style="color:rgba(255,255,255,0.6);font-size:0.95em"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading Animation -->
+  <div class="loader-wrapper" id="loaderWrapper">
+    <span class="loader-letter">G</span>
+    <span class="loader-letter">e</span>
+    <span class="loader-letter">n</span>
+    <span class="loader-letter">e</span>
+    <span class="loader-letter">r</span>
+    <span class="loader-letter">a</span>
+    <span class="loader-letter">t</span>
+    <span class="loader-letter">i</span>
+    <span class="loader-letter">n</span>
+    <span class="loader-letter">g</span>
+    <div class="loader"></div>
+  </div>
+
+  <!-- Background water canvas -->
+  <canvas id="bgWater"></canvas>
+
+  <script>
+    const searchInput = document.getElementById("searchInput");
+    const searchButton = document.getElementById("searchButton");
+    const searchContainer = document.getElementById("searchContainer");
+    const loaderWrapper = document.getElementById("loaderWrapper");
+
+    // Water overlay elements (if present)
+    const turb = document.getElementById('turbulence');
+    const display = document.getElementById('displacement');
+
+    let lastMouseTime = 0;
+    let intensity = 0; // 0..1
+
+    // Increase intensity on mouse move
+    window.addEventListener('mousemove', (e) => {
+      lastMouseTime = Date.now();
+      intensity = 1;
+    }, { passive: true });
+
+    // Animate turbulence + displacement (if SVG filter present)
+    (function animate() {
+      const t = Date.now();
+
+      // decay intensity over ~1s
+      const age = (Date.now() - lastMouseTime) / 1000;
+      intensity = Math.max(0, 1 - age * 1.6);
+
+      // gentle evolving noise plus mouse-driven boost
+      const bf1 = 0.008 + Math.sin(t * 0.0009) * 0.004 + intensity * 0.012;
+      const bf2 = 0.02 + Math.cos(t * 0.0012) * 0.006 + intensity * 0.02;
+      const scale = 8 + intensity * 70;
+
+      try {
+        turb.setAttribute('baseFrequency', bf1 + ' ' + bf2);
+        display.setAttribute('scale', scale);
+      } catch (err) {}
+
+      requestAnimationFrame(animate);
+    })();
+
+    function performSearch() {
+      const query = searchInput.value.trim();
+
+      if (!query) {
+        alert("Type something to search!");
+        return;
+      }
+
+      // pulse to the water overlay when search starts
+      intensity = 1.5;
+      lastMouseTime = Date.now();
+
+      // Hide search bar and show loading animation
+      searchContainer.classList.add("hidden");
+      loaderWrapper.classList.add("show");
+
+      // After 3 seconds, open search in new tab and reset
+      setTimeout(() => {
+        const url = "https://www.google.com/search?q=" + encodeURIComponent(query);
+        window.open(url, "_blank");
+
+        setTimeout(() => {
+          loaderWrapper.classList.remove("show");
+          searchContainer.classList.remove("hidden");
+          searchInput.value = "";
+        }, 500);
+      }, 3000);
+    }
+
+    // Search on button click
+    searchButton.addEventListener("click", performSearch);
+
+    // Search on Enter key press
+    searchInput.addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        performSearch();
+      }
+    });
+
+    // Smooth parallax motion effect for search bar following mouse cursor
+    let mouseXGlobal = window.innerWidth / 2;
+    let mouseYGlobal = window.innerHeight / 2;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+
+    window.addEventListener('mousemove', (e) => {
+      mouseXGlobal = e.clientX;
+      mouseYGlobal = e.clientY;
+
+      const centerX = window.innerWidth / 2;
+      const centerY = window.innerHeight / 2;
+      const offsetX = (mouseXGlobal - centerX) / centerX;
+      const offsetY = (mouseYGlobal - centerY) / centerY;
+
+      targetX = offsetX * 50;
+      targetY = offsetY * 40;
+    }, { passive: true });
+
+    function animateParallax() {
+      currentX += (targetX - currentX) * 0.15;
+      currentY += (targetY - currentY) * 0.15;
+
+      searchContainer.style.transform = `rotateX(15deg) rotateY(-20deg) translate(${currentX}px, ${currentY}px)`;
+      requestAnimationFrame(animateParallax);
+    }
+    animateParallax();
+
+    // Reset position when mouse leaves
+    window.addEventListener('mouseleave', () => {
+      targetX = 0;
+      targetY = 0;
+    });
+  </script>
+
+  <script>
+    // Background water canvas script: multi-layer glowing waves, mouse-reactive
+    (function() {
+      const canvas = document.getElementById('bgWater');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      let mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false };
+      window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; }, { passive: true });
+      window.addEventListener('mouseleave', () => { mouse.active = false; });
+
+      let t = 0;
+
+      function draw() {
+        const w = canvas.width / (window.devicePixelRatio || 1);
+        const h = canvas.height / (window.devicePixelRatio || 1);
+
+        ctx.clearRect(0, 0, w, h);
+
+        // subtle overlay tint to blend with deep-navy
+        ctx.fillStyle = 'rgba(6,12,40,0.18)';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.globalCompositeOperation = 'lighter';
+
+        const layers = 4;
+        for (let i = 0; i < layers; i++) {
+          ctx.beginPath();
+
+          const amplitude = 30 + i * 20 + (mouse.active ? 40 * (1 - i / layers) : 0);
+          const wavelength = 120 + i * 60;
+          const speed = 0.3 + i * 0.2;
+          const offsetY = h * (0.45 + i * 0.03);
+
+          for (let x = 0; x <= w; x += 4) {
+            const ang = (x / wavelength) * Math.PI * 2 + t * speed;
+            const distInfluence = Math.max(0, 1 - Math.abs(x - mouse.x) / 350);
+            const y = offsetY + Math.sin(ang) * amplitude * (1 + distInfluence * 1.6);
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+
+          ctx.lineTo(w, h);
+          ctx.lineTo(0, h);
+          ctx.closePath();
+
+          const hue = 220 + i * 12;
+          ctx.fillStyle = `hsla(${hue}, 90%, ${60 - i * 6}%, ${0.06 + i * 0.02})`;
+          ctx.shadowBlur = 40 + i * 20;
+          ctx.shadowColor = `hsla(${hue},100%,70%,0.8)`;
+          ctx.fill();
+        }
+
+        ctx.globalCompositeOperation = 'source-over';
+
+        t += 0.008;
+        requestAnimationFrame(draw);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+      draw();
+    })();
+  </script>
+</body>
+</html>
