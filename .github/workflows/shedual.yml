@@ -1,0 +1,19 @@
+name: HTML CSS Website Workflow
+
+on:
+  schedule:
+    - cron: '0 6 * * *'   # Daily at 6:00 AM UTC
+  workflow_dispatch:
+
+jobs:
+  test-website:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: List website files
+        run: |
+          echo "Website files:"
+          ls
